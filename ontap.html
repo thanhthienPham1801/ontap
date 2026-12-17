@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Nguyên Hàm & Đạo Hàm</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Smooth entrance animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    /* 3D Flashcard Flip Mechanics */
+    .flashcard-scene {
+      perspective: 1400px;
+      -webkit-perspective: 1400px;
+      touch-action: pan-y;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 340px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    @media (min-width: 640px) {
+      .flashcard-inner {
+        min-height: 380px;
+      }
+    }
+
+    .flashcard-inner.no-flip-transition {
+      transition: opacity 0.14s ease !important;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Ensure KaTeX renders comfortably on all screen sizes */
+    .katex-display {
+      margin: 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 6px 2px;
+    }
+
+    .card-math-lg .katex {
+      font-size: 1.45em;
+    }
+
+    @media (max-width: 640px) {
+      .card-math-lg .katex {
+        font-size: 1.2em;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-emerald-50/40 text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+  <!-- Main App Wrapper -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+      <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <!-- Brand / Home Trigger -->
+        <button
+          id="btn-home-logo"
+          type="button"
+          class="flex items-center gap-2.5 text-left group focus:outline-none rounded-xl p-1 -ml-1"
+          title="Về màn hình chính"
+        >
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 flex items-center justify-center text-white font-bold shadow-sm group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+              Flashcard Nguyên Hàm &amp; Đạo Hàm
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">
+              30 thẻ ghi nhớ chuẩn theo tài liệu Chương 2 &amp; Chương 3
+            </p>
+          </div>
+        </button>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Sound Toggle -->
+          <button
+            id="btn-sound"
+            type="button"
+            class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors"
+            title="Bật / Tắt âm thanh"
+            aria-label="Bật hoặc tắt âm thanh"
+          >
+            <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
+            </svg>
+          </button>
+
+          <!-- Formula Sheet Modal Trigger -->
+          <button
+            id="btn-open-formulas"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors shadow-sm"
+          >
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+            </svg>
+            <span>Bảng công thức</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8">
+
+      <!-- ================= VIEW 1: START / DECK SELECTION ================= -->
+      <section id="view-start" class="animate-fade-up space-y-6">
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 text-center">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-semibold mb-4">
+            <span>100% nội dung từ 2 ảnh tài liệu</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-3">
+            Học Công Thức Bằng Flashcard
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            Chạm vào thẻ để lật xem đáp án, tự đánh giá <strong class="text-emerald-700">Đã thuộc</strong> hoặc <strong class="text-amber-700">Chưa thuộc</strong> và ôn lặp lại riêng những công thức còn nhầm cho đến khi thuộc 100%.
+          </p>
+
+          <!-- Deck Selection Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-7 text-left">
+            <!-- Deck: All -->
+            <button
+              type="button"
+              data-mode="all"
+              class="mode-card group relative p-5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/40 hover:bg-indigo-50/70 transition-all focus:outline-none"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 text-white font-bold text-sm shadow-sm">
+                  30
+                </span>
+                <span class="mode-check w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs">
+                  ✓
+                </span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base">Tất cả thẻ</h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Kết hợp cả 16 thẻ Nguyên hàm &amp; 14 thẻ Đạo hàm.
+              </p>
+            </button>
+
+            <!-- Deck: Antiderivatives -->
+            <button
+              type="button"
+              data-mode="integral"
+              class="mode-card group relative p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50 transition-all focus:outline-none"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-100 text-blue-700 font-bold text-sm">
+                  16
+                </span>
+                <span class="mode-check w-5 h-5 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs">
+                  ✓
+                </span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base">Chỉ Nguyên hàm</h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Chương 3: Một số nguyên hàm cần nhớ (1–16).
+              </p>
+            </button>
+
+            <!-- Deck: Derivatives -->
+            <button
+              type="button"
+              data-mode="derivative"
+              class="mode-card group relative p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50 transition-all focus:outline-none"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-sm">
+                  14
+                </span>
+                <span class="mode-check w-5 h-5 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs">
+                  ✓
+                </span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base">Chỉ Đạo hàm</h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Chương 2: Đạo hàm hàm số sơ cấp (1–14).
+              </p>
+            </button>
+          </div>
+
+          <!-- Options & Start Button -->
+          <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-5 text-left">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-sm text-slate-700 font-medium">
+                <input
+                  id="chk-shuffle"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span>Xáo trộn thứ tự thẻ</span>
+              </label>
+
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-sm text-slate-700 font-medium">
+                <input
+                  id="chk-reverse"
+                  type="checkbox"
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span>Đảo mặt thẻ (xem kết quả, đoán đề)</span>
+              </label>
+            </div>
+
+            <button
+              id="btn-start-study"
+              type="button"
+              class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-600/20 transition-all"
+            >
+              <span>Bắt đầu học</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Shortcuts & Touch Tips -->
+        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="px-2 py-0.5 bg-white border border-slate-200 rounded-md font-mono text-slate-700 shadow-xs">Space</kbd>
+            lật thẻ
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md font-mono text-slate-700 shadow-xs">1</kbd>
+            hoặc
+            <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md font-mono text-slate-700 shadow-xs">←</kbd>
+            chưa thuộc
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md font-mono text-slate-700 shadow-xs">2</kbd>
+            hoặc
+            <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md font-mono text-slate-700 shadow-xs">→</kbd>
+            đã thuộc
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span>👆 Vuốt trái/phải trên điện thoại</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: FLASHCARD STUDY SCREEN ================= -->
+      <section id="view-study" class="hidden space-y-5">
+        <!-- Top Status Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div class="flex items-center gap-2">
+              <span id="study-progress-text" class="font-bold text-slate-900">Thẻ 1 / 30</span>
+              <span id="study-category-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold border">
+                Nguyên hàm
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <!-- Known Counter -->
+              <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold" title="Số thẻ đã thuộc">
+                <span>✓</span>
+                <span id="study-known-val">0</span>
+              </div>
+
+              <!-- Unknown Counter -->
+              <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold" title="Số thẻ chưa thuộc">
+                <span>↺</span>
+                <span id="study-unknown-val">0</span>
+              </div>
+
+              <!-- Quit / Back to Home -->
+              <button
+                id="btn-quit-study"
+                type="button"
+                class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                Thoát
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              id="study-progress-bar"
+              class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 rounded-full transition-all duration-300"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 3D Flip Flashcard Container -->
+        <div id="flashcard-scene" class="flashcard-scene w-full max-w-2xl mx-auto select-none">
+          <div id="flashcard-inner" class="flashcard-inner" role="button" tabindex="0" aria-label="Nhấn để lật thẻ flashcard">
+
+            <!-- FRONT FACE -->
+            <div class="flashcard-face bg-white border-2 border-slate-200/90 shadow-lg shadow-slate-200/50 p-6 sm:p-8">
+              <!-- Card Top Header -->
+              <div class="flex items-center justify-between gap-2">
+                <span id="front-source" class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Chương 3 · Công thức 1
+                </span>
+                <span id="front-side-pill" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-bold uppercase tracking-wide">
+                  Mặt trước · Câu hỏi
+                </span>
+              </div>
+
+              <!-- Card Center Math Content -->
+              <div class="my-auto py-6 text-center space-y-4">
+                <p id="front-prompt" class="text-sm sm:text-base font-semibold text-slate-600">
+                  Nguyên hàm của hàm số sau là:
+                </p>
+                <div class="w-full rounded-2xl bg-slate-50/90 border border-slate-200/80 px-4 py-7 sm:py-9 flex items-center justify-center overflow-x-auto">
+                  <div id="front-math" class="card-math-lg text-slate-900"></div>
+                </div>
+              </div>
+
+              <!-- Card Bottom Hint -->
+              <div class="flex items-center justify-center gap-2 text-xs text-slate-400 font-medium pt-2 border-t border-slate-100">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                <span>Chạm vào thẻ hoặc nhấn phím Space để lật xem đáp án</span>
+              </div>
+            </div>
+
+            <!-- BACK FACE -->
+            <div class="flashcard-face flashcard-back bg-gradient-to-br from-white via-emerald-50/35 to-indigo-50/40 border-2 border-indigo-300 shadow-xl shadow-indigo-200/40 p-6 sm:p-8">
+              <!-- Card Top Header -->
+              <div class="flex items-center justify-between gap-2">
+                <span id="back-source" class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Chương 3 · Công thức 1
+                </span>
+                <span id="back-side-pill" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold uppercase tracking-wide">
+                  Mặt sau · Đáp án
+                </span>
+              </div>
+
+              <!-- Card Center Answer Content -->
+              <div class="my-auto py-4 text-center space-y-4">
+                <div class="w-full rounded-2xl bg-white/95 border border-emerald-200/90 px-4 py-6 sm:py-7 flex items-center justify-center overflow-x-auto shadow-xs">
+                  <div id="back-math" class="card-math-lg text-emerald-900"></div>
+                </div>
+
+                <!-- Full Reference Formula -->
+                <div class="text-left sm:text-center space-y-1.5">
+                  <p class="text-xs font-semibold text-slate-500">
+                    Công thức đầy đủ trong tài liệu:
+                  </p>
+                  <div class="w-full rounded-xl bg-slate-900/[0.03] border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-center overflow-x-auto">
+                    <div id="back-full-formula" class="text-sm sm:text-base text-slate-800"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Bottom Hint -->
+              <div class="flex items-center justify-center gap-2 text-xs text-indigo-500 font-medium pt-2 border-t border-indigo-100/80">
+                <span>Đánh giá bên dưới: Bạn đã thuộc công thức này chưa?</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Controls Below Flashcard -->
+        <div class="w-full max-w-2xl mx-auto space-y-3">
+          <!-- Primary Assessment Buttons -->
+          <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            <button
+              id="btn-mark-unknown"
+              type="button"
+              class="group flex items-center justify-center gap-2.5 px-4 py-4 rounded-2xl border-2 border-amber-200 bg-amber-50 hover:bg-amber-100 hover:border-amber-300 active:scale-[0.98] text-amber-800 font-bold text-sm sm:text-base shadow-sm transition-all"
+            >
+              <span class="w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm font-extrabold shrink-0 group-hover:scale-105 transition-transform">
+                ↺
+              </span>
+              <span class="truncate">Chưa thuộc</span>
+            </button>
+
+            <button
+              id="btn-mark-known"
+              type="button"
+              class="group flex items-center justify-center gap-2.5 px-4 py-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 active:scale-[0.98] text-emerald-800 font-bold text-sm sm:text-base shadow-sm transition-all"
+            >
+              <span class="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm font-extrabold shrink-0 group-hover:scale-105 transition-transform">
+                ✓
+              </span>
+              <span class="truncate">Đã thuộc</span>
+            </button>
+          </div>
+
+          <!-- Secondary Utility Bar -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button
+              id="btn-prev-card"
+              type="button"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-xs sm:text-sm font-semibold transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+              </svg>
+              <span>Thẻ trước</span>
+            </button>
+
+            <button
+              id="btn-flip-card"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 text-indigo-700 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              </svg>
+              <span>Lật thẻ</span>
+            </button>
+
+            <button
+              id="btn-toggle-reverse-live"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors"
+              title="Đổi chiều câu hỏi và đáp án"
+            >
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+              </svg>
+              <span id="btn-reverse-live-text">Đảo mặt</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: SUMMARY / RESULTS SCREEN ================= -->
+      <section id="view-result" class="hidden animate-fade-up space-y-6">
+        <!-- Summary Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+          <div class="flex flex-col md:flex-row items-center gap-6 md:gap-8">
+            <!-- Circular Progress Ring -->
+            <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+              <svg class="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                <circle
+                  id="result-ring-progress"
+                  cx="60"
+                  cy="60"
+                  r="50"
+                  fill="none"
+                  stroke="#4f46e5"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                  stroke-dasharray="314.16"
+                  stroke-dashoffset="314.16"
+                  style="transition: stroke-dashoffset 0.8s ease-out;"
+                ></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="result-percent" class="text-3xl font-extrabold text-slate-900">0%</span>
+                <span id="result-fraction" class="text-xs font-semibold text-slate-500">0 / 30 thẻ</span>
+              </div>
+            </div>
+
+            <!-- Text & Breakdown -->
+            <div class="flex-1 text-center md:text-left space-y-3">
+              <div id="result-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Hoàn thành lượt học!
+              </div>
+              <h2 id="result-headline" class="text-2xl font-extrabold text-slate-900">
+                Tổng kết lượt học Flashcard
+              </h2>
+              <p id="result-message" class="text-sm text-slate-600">
+                Ôn lại các thẻ chưa thuộc sẽ giúp bạn ghi nhớ lâu dài tất cả công thức.
+              </p>
+
+              <!-- Stats Pills -->
+              <div id="result-breakdown" class="flex flex-wrap justify-center md:justify-start gap-2.5 pt-1">
+                <!-- Dynamically filled -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-7 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-center md:justify-start gap-3">
+            <button
+              id="btn-study-unknown"
+              type="button"
+              class="hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              </svg>
+              <span id="btn-study-unknown-text">Ôn lại thẻ chưa thuộc</span>
+            </button>
+
+            <button
+              id="btn-study-again"
+              type="button"
+              class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all"
+            >
+              <span>Học lại bộ thẻ này</span>
+            </button>
+
+            <button
+              id="btn-back-home"
+              type="button"
+              class="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors"
+            >
+              <span>Chọn bộ thẻ khác</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Detailed Card Review List -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-bold text-slate-900 text-base sm:text-lg">
+              Danh sách thẻ vừa học
+            </h3>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+              <button
+                id="filter-review-all"
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition-all"
+              >
+                Tất cả
+              </button>
+              <button
+                id="filter-review-unknown"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all"
+              >
+                Chưa thuộc
+              </button>
+              <button
+                id="filter-review-known"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all"
+              >
+                Đã thuộc
+              </button>
+            </div>
+          </div>
+
+          <div id="review-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-4 text-center text-xs text-slate-400">
+      Dữ liệu flashcard được trích xuất chính xác 100% từ tài liệu Chương 2 &amp; Chương 3.
+    </footer>
+  </div>
+
+  <!-- ================= FORMULA REFERENCE MODAL ================= -->
+  <div
+    id="modal-formulas"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-formulas-title"
+  >
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+        <div>
+          <h3 id="modal-formulas-title" class="font-bold text-slate-900 text-base sm:text-lg">
+            Bảng Công Thức Chuẩn (Theo 2 Ảnh Tài Liệu)
+          </h3>
+          <p class="text-xs text-slate-500">16 công thức Nguyên hàm &amp; 14 công thức Đạo hàm</p>
+        </div>
+        <button
+          id="btn-close-formulas"
+          type="button"
+          class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors"
+          aria-label="Đóng bảng công thức"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-3 pb-2 border-b border-slate-100 flex gap-2">
+        <button
+          id="tab-formula-integral"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition-colors"
+        >
+          Nguyên hàm (16)
+        </button>
+        <button
+          id="tab-formula-derivative"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+        >
+          Đạo hàm (14)
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="modal-formulas-body" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APPLICATION LOGIC ================= -->
+  <script>
+    /**
+     * Complete flashcard deck strictly matching the 2 provided images:
+     * - Image 1 (Chương 3): 16 Antiderivative formulas (Nguyên hàm)
+     * - Image 2 (Chương 2): 14 Derivative formulas (Đạo hàm)
+     */
+    const FLASHCARD_DECK = [
+      // ==================== CHƯƠNG 3: NGUYÊN HÀM (1 - 16) ====================
+      {
+        id: 'int-1',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 1',
+        prompt: 'Nguyên hàm của hàm số sau (với a ∈ ℝ) là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int a\\,dx',
+        answerLatex: 'ax + C',
+        fullFormulaLatex: '\\int a\\,dx = ax + C \\quad (a \\in \\mathbb{R})'
+      },
+      {
+        id: 'int-2',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 2',
+        prompt: 'Nguyên hàm của hàm số sau (với α ≠ -1) là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int x^{\\alpha}\\,dx',
+        answerLatex: '\\frac{x^{\\alpha+1}}{\\alpha+1} + C',
+        fullFormulaLatex: '\\int x^{\\alpha}\\,dx = \\frac{x^{\\alpha+1}}{\\alpha+1} + C \\quad (\\alpha \\neq -1)'
+      },
+      {
+        id: 'int-3',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 3',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{x}',
+        answerLatex: '\\ln|x| + C',
+        fullFormulaLatex: '\\int \\frac{dx}{x} = \\ln|x| + C'
+      },
+      {
+        id: 'int-4',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 4',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\sqrt{x}}',
+        answerLatex: '2\\sqrt{x} + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\sqrt{x}} = 2\\sqrt{x} + C'
+      },
+      {
+        id: 'int-5',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 5',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int e^x\\,dx',
+        answerLatex: 'e^x + C',
+        fullFormulaLatex: '\\int e^x\\,dx = e^x + C'
+      },
+      {
+        id: 'int-6',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 6',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int a^x\\,dx',
+        answerLatex: '\\frac{a^x}{\\ln a} + C',
+        fullFormulaLatex: '\\int a^x\\,dx = \\frac{a^x}{\\ln a} + C'
+      },
+      {
+        id: 'int-7',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 7',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\cos x\\,dx',
+        answerLatex: '\\sin x + C',
+        fullFormulaLatex: '\\int \\cos x\\,dx = \\sin x + C'
+      },
+      {
+        id: 'int-8',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 8',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\sin x\\,dx',
+        answerLatex: '-\\cos x + C',
+        fullFormulaLatex: '\\int \\sin x\\,dx = -\\cos x + C'
+      },
+      {
+        id: 'int-9',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 9',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\cos^2 x}',
+        answerLatex: '\\tan x + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\cos^2 x} = \\tan x + C'
+      },
+      {
+        id: 'int-10',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 10',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\sin^2 x}',
+        answerLatex: '-\\cot x + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\sin^2 x} = -\\cot x + C'
+      },
+      {
+        id: 'int-11',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 11',
+        prompt: 'Nguyên hàm của hàm số sau (với a > 0) là:',
+        reversePrompt: 'Biểu thức sau (a > 0) là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{x^2 + a^2}',
+        answerLatex: '\\frac{1}{a}\\arctan\\frac{x}{a} + C',
+        fullFormulaLatex: '\\int \\frac{dx}{x^2 + a^2} = \\frac{1}{a}\\arctan\\frac{x}{a} + C \\quad (a > 0)'
+      },
+      {
+        id: 'int-12',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 12',
+        prompt: 'Nguyên hàm của hàm số sau (với a > 0) là:',
+        reversePrompt: 'Biểu thức sau (a > 0) là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\sqrt{a^2 - x^2}}',
+        answerLatex: '\\arcsin\\frac{x}{a} + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\sqrt{a^2 - x^2}} = \\arcsin\\frac{x}{a} + C \\quad (a > 0)'
+      },
+      {
+        id: 'int-13',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 13',
+        prompt: 'Nguyên hàm của hàm số sau (với a ≠ b) là:',
+        reversePrompt: 'Biểu thức sau (a ≠ b) là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{(x - a)(x - b)}',
+        answerLatex: '\\frac{1}{a-b}\\ln\\left|\\frac{x-a}{x-b}\\right| + C',
+        fullFormulaLatex: '\\int \\frac{dx}{(x-a)(x-b)} = \\frac{1}{a-b}\\ln\\left|\\frac{x-a}{x-b}\\right| + C \\quad (a \\neq b)'
+      },
+      {
+        id: 'int-14',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 14',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\sin x}',
+        answerLatex: '\\ln\\left|\\tan\\frac{x}{2}\\right| + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\sin x} = \\ln\\left|\\tan\\frac{x}{2}\\right| + C'
+      },
+      {
+        id: 'int-15',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 15',
+        prompt: 'Nguyên hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\cos x}',
+        answerLatex: '\\ln\\left|\\tan\\left(\\frac{x}{2} + \\frac{\\pi}{4}\\right)\\right| + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\cos x} = \\ln\\left|\\tan\\left(\\frac{x}{2} + \\frac{\\pi}{4}\\right)\\right| + C'
+      },
+      {
+        id: 'int-16',
+        category: 'integral',
+        source: 'Chương 3 · Nguyên hàm · Công thức 16',
+        prompt: 'Nguyên hàm của hàm số sau (với a > 0) là:',
+        reversePrompt: 'Biểu thức sau (a > 0) là nguyên hàm của phép tính nào?',
+        questionLatex: '\\int \\frac{dx}{\\sqrt{x^2 + a}}',
+        answerLatex: '\\ln\\left|x + \\sqrt{x^2 + a}\\right| + C',
+        fullFormulaLatex: '\\int \\frac{dx}{\\sqrt{x^2 + a}} = \\ln\\left|x + \\sqrt{x^2 + a}\\right| + C \\quad (a > 0)'
+      },
+
+      // ==================== CHƯƠNG 2: ĐẠO HÀM (1 - 14) ====================
+      {
+        id: 'der-1',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 1',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(x^{\\alpha}\\right)\'',
+        answerLatex: '\\alpha \\cdot x^{\\alpha - 1}',
+        fullFormulaLatex: '\\left(x^{\\alpha}\\right)\' = \\alpha \\cdot x^{\\alpha - 1}'
+      },
+      {
+        id: 'der-2',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 2',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\sqrt{x}\\right)\'',
+        answerLatex: '\\frac{1}{2\\sqrt{x}}',
+        fullFormulaLatex: '\\left(\\sqrt{x}\\right)\' = \\frac{1}{2\\sqrt{x}}'
+      },
+      {
+        id: 'der-3',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 3',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\sin x\\right)\'',
+        answerLatex: '\\cos x',
+        fullFormulaLatex: '\\left(\\sin x\\right)\' = \\cos x'
+      },
+      {
+        id: 'der-4',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 4',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\cos x\\right)\'',
+        answerLatex: '-\\sin x',
+        fullFormulaLatex: '\\left(\\cos x\\right)\' = -\\sin x'
+      },
+      {
+        id: 'der-5',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 5',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\tan x\\right)\'',
+        answerLatex: '\\frac{1}{\\cos^2 x} = 1 + \\tan^2 x',
+        fullFormulaLatex: '\\left(\\tan x\\right)\' = \\frac{1}{\\cos^2 x} = 1 + \\tan^2 x'
+      },
+      {
+        id: 'der-6',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 6',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\cot x\\right)\'',
+        answerLatex: '-\\frac{1}{\\sin^2 x}',
+        fullFormulaLatex: '\\left(\\cot x\\right)\' = -\\frac{1}{\\sin^2 x}'
+      },
+      {
+        id: 'der-7',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 7',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(e^x\\right)\'',
+        answerLatex: 'e^x',
+        fullFormulaLatex: '\\left(e^x\\right)\' = e^x'
+      },
+      {
+        id: 'der-8',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 8',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(a^x\\right)\'',
+        answerLatex: 'a^x \\cdot \\ln a',
+        fullFormulaLatex: '\\left(a^x\\right)\' = a^x \\cdot \\ln a'
+      },
+      {
+        id: 'der-9',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 9',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\ln|x|\\right)\'',
+        answerLatex: '\\frac{1}{x}',
+        fullFormulaLatex: '\\left(\\ln|x|\\right)\' = \\frac{1}{x}'
+      },
+      {
+        id: 'der-10',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 10',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\log_a|x|\\right)\'',
+        answerLatex: '\\frac{1}{x \\cdot \\ln a}',
+        fullFormulaLatex: '\\left(\\log_a|x|\\right)\' = \\frac{1}{x \\cdot \\ln a}'
+      },
+      {
+        id: 'der-11',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 11',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\arcsin x\\right)\'',
+        answerLatex: '\\frac{1}{\\sqrt{1 - x^2}}',
+        fullFormulaLatex: '\\left(\\arcsin x\\right)\' = \\frac{1}{\\sqrt{1 - x^2}}'
+      },
+      {
+        id: 'der-12',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 12',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\arccos x\\right)\'',
+        answerLatex: '\\frac{-1}{\\sqrt{1 - x^2}}',
+        fullFormulaLatex: '\\left(\\arccos x\\right)\' = \\frac{-1}{\\sqrt{1 - x^2}}'
+      },
+      {
+        id: 'der-13',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 13',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\arctan x\\right)\'',
+        answerLatex: '\\frac{1}{1 + x^2}',
+        fullFormulaLatex: '\\left(\\arctan x\\right)\' = \\frac{1}{1 + x^2}'
+      },
+      {
+        id: 'der-14',
+        category: 'derivative',
+        source: 'Chương 2 · Đạo hàm · Công thức 14',
+        prompt: 'Đạo hàm của hàm số sau là:',
+        reversePrompt: 'Biểu thức sau là đạo hàm của hàm số nào?',
+        questionLatex: '\\left(\\operatorname{arccot} x\\right)\'',
+        answerLatex: '\\frac{-1}{1 + x^2}',
+        fullFormulaLatex: '\\left(\\operatorname{arccot} x\\right)\' = \\frac{-1}{1 + x^2}'
+      }
+    ];
+
+    // ==================== APPLICATION STATE ====================
+    const state = {
+      selectedMode: 'all',  // 'all' | 'integral' | 'derivative'
+      shuffleCards: true,
+      reverseSides: false,
+      soundEnabled: true,
+      cards: [],            // Active study cards
+      currentIndex: 0,
+      isFlipped: false,
+      isTransitioning: false,
+      history: [],          // [{ card, known: boolean }]
+      reviewFilter: 'all',  // 'all' | 'unknown' | 'known'
+      formulaTab: 'integral'
+    };
+
+    let audioCtx = null;
+
+    // ==================== HELPER UTILITIES ====================
+
+    /**
+     * Fisher-Yates shuffle returning a new array
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Safely render LaTeX into a DOM element using KaTeX
+     */
+    function renderMath(element, latex, displayMode = false) {
+      if (!element) return;
+      try {
+        if (window.katex && typeof window.katex.render === 'function') {
+          window.katex.render(latex, element, {
+            displayMode: displayMode,
+            throwOnError: false,
+            strict: false
+          });
+        } else {
+          element.textContent = latex;
+        }
+      } catch (err) {
+        console.error('KaTeX render error:', err);
+        element.textContent = latex;
+      }
+    }
+
+    /**
+     * Play soft synthesized audio feedback via Web Audio API
+     */
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'flip') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(380, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'known') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'unknown') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+      } catch (err) {
+        // Ignore audio errors silently
+      }
+    }
+
+    /**
+     * Switch visible view section
+     */
+    function showView(viewId) {
+      ['view-start', 'view-study', 'view-result'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.toggle('hidden', id !== viewId);
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== FLASHCARD ENGINE ====================
+
+    /**
+     * Start a new study session with a given array of cards
+     */
+    function startSession(rawCards) {
+      state.cards = state.shuffleCards ? shuffleArray(rawCards) : [...rawCards];
+      state.currentIndex = 0;
+      state.isFlipped = false;
+      state.isTransitioning = false;
+      state.history = [];
+      state.reviewFilter = 'all';
+
+      showView('view-study');
+      updateReverseButtonUI();
+      renderCurrentCard(false);
+    }
+
+    /**
+     * Start session based on currently selected deck mode
+     */
+    function startStudyByMode() {
+      let filtered = FLASHCARD_DECK;
+      if (state.selectedMode === 'integral') {
+        filtered = FLASHCARD_DECK.filter((c) => c.category === 'integral');
+      } else if (state.selectedMode === 'derivative') {
+        filtered = FLASHCARD_DECK.filter((c) => c.category === 'derivative');
+      }
+      startSession(filtered);
+    }
+
+    /**
+     * Update live reverse button label
+     */
+    function updateReverseButtonUI() {
+      const btn = document.getElementById('btn-toggle-reverse-live');
+      const txt = document.getElementById('btn-reverse-live-text');
+      if (state.reverseSides) {
+        btn.classList.add('border-indigo-300', 'bg-indigo-50', 'text-indigo-700');
+        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+        txt.textContent = 'Đang đảo mặt';
+      } else {
+        btn.classList.remove('border-indigo-300', 'bg-indigo-50', 'text-indigo-700');
+        btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+        txt.textContent = 'Đảo mặt';
+      }
+    }
+
+    /**
+     * Render the active flashcard cleanly without flashing the answer
+     */
+    function renderCurrentCard(withFade = true) {
+      const card = state.cards[state.currentIndex];
+      const total = state.cards.length;
+      const cardInner = document.getElementById('flashcard-inner');
+
+      const knownCount = state.history.filter((h) => h.known).length;
+      const unknownCount = state.history.filter((h) => !h.known).length;
+
+      // Update status bar immediately
+      document.getElementById('study-progress-text').textContent = `Thẻ ${state.currentIndex + 1} / ${total}`;
+      document.getElementById('study-known-val').textContent = knownCount;
+      document.getElementById('study-unknown-val').textContent = unknownCount;
+      document.getElementById('study-progress-bar').style.width = `${(state.currentIndex / total) * 100}%`;
+
+      // Enable/disable Back button
+      document.getElementById('btn-prev-card').disabled = state.currentIndex === 0;
+
+      // Category badge
+      const catBadge = document.getElementById('study-category-badge');
+      if (card.category === 'integral') {
+        catBadge.textContent = 'Nguyên hàm';
+        catBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-blue-50 text-blue-700 border-blue-200';
+      } else {
+        catBadge.textContent = 'Đạo hàm';
+        catBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200';
+      }
+
+      const populateCardFaces = () => {
+        // Reset flip immediately with no rotation animation so back doesn't flash
+        cardInner.classList.add('no-flip-transition');
+        cardInner.classList.remove('is-flipped');
+        state.isFlipped = false;
+
+        document.getElementById('front-source').textContent = card.source;
+        document.getElementById('back-source').textContent = card.source;
+
+        const frontPill = document.getElementById('front-side-pill');
+        const backPill = document.getElementById('back-side-pill');
+        const frontPrompt = document.getElementById('front-prompt');
+        const frontMath = document.getElementById('front-math');
+        const backMath = document.getElementById('back-math');
+        const backFull = document.getElementById('back-full-formula');
+
+        if (!state.reverseSides) {
+          frontPill.textContent = 'Mặt trước · Câu hỏi';
+          backPill.textContent = 'Mặt sau · Đáp án';
+          frontPrompt.textContent = card.prompt;
+          renderMath(frontMath, `${card.questionLatex} = \\,?`, true);
+          renderMath(backMath, card.answerLatex, true);
+        } else {
+          frontPill.textContent = 'Mặt trước · Kết quả';
+          backPill.textContent = 'Mặt sau · Phép tính';
+          frontPrompt.textContent = card.reversePrompt;
+          renderMath(frontMath, card.answerLatex, true);
+          renderMath(backMath, card.questionLatex, true);
+        }
+
+        renderMath(backFull, card.fullFormulaLatex, false);
+
+        // Force browser reflow before re-enabling 3D flip transition
+        void cardInner.offsetWidth;
+        cardInner.classList.remove('no-flip-transition');
+      };
+
+      if (withFade) {
+        state.isTransitioning = true;
+        cardInner.style.opacity = '0';
+        setTimeout(() => {
+          populateCardFaces();
+          cardInner.style.opacity = '1';
+          state.isTransitioning = false;
+        }, 150);
+      } else {
+        populateCardFaces();
+        cardInner.style.opacity = '1';
+      }
+    }
+
+    /**
+     * Toggle 3D flip state of the current flashcard
+     */
+    function flipCard() {
+      if (state.isTransitioning) return;
+      state.isFlipped = !state.isFlipped;
+      const cardInner = document.getElementById('flashcard-inner');
+      cardInner.classList.toggle('is-flipped', state.isFlipped);
+      playTone('flip');
+    }
+
+    /**
+     * Record whether user knows current card and move to next
+     */
+    function markCard(known) {
+      if (state.isTransitioning) return;
+
+      const card = state.cards[state.currentIndex];
+      state.history.push({ card, known });
+      playTone(known ? 'known' : 'unknown');
+
+      if (state.currentIndex < state.cards.length - 1) {
+        state.currentIndex += 1;
+        renderCurrentCard(true);
+      } else {
+        document.getElementById('study-progress-bar').style.width = '100%';
+        renderResultScreen();
+      }
+    }
+
+    /**
+     * Step back to previous card and undo its assessment
+     */
+    function goToPrevCard() {
+      if (state.isTransitioning || state.currentIndex === 0) return;
+      state.history.pop();
+      state.currentIndex -= 1;
+      renderCurrentCard(true);
+    }
+
+    // ==================== RESULTS SCREEN ====================
+
+    function renderResultScreen() {
+      showView('view-result');
+
+      const total = state.history.length;
+      const knownCount = state.history.filter((h) => h.known).length;
+      const unknownCount = total - knownCount;
+      const pct = total > 0 ? Math.round((knownCount / total) * 100) : 0;
+
+      // Circular progress ring
+      const circumference = 2 * Math.PI * 50;
+      const offset = circumference - (pct / 100) * circumference;
+      const ring = document.getElementById('result-ring-progress');
+
+      let ringColor = '#4f46e5';
+      let badgeText = 'Cần ôn thêm';
+      let badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+      let headline = 'Cố gắng thêm chút nữa nhé!';
+      let msg = 'Hãy nhấn "Ôn lại thẻ chưa thuộc" để tập trung ghi nhớ các công thức còn sót.';
+
+      if (pct === 100) {
+        ringColor = '#10b981';
+        badgeText = 'Xuất sắc · Thuộc 100%';
+        badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        headline = 'Tuyệt vời! Bạn đã thuộc toàn bộ thẻ!';
+        msg = 'Bạn đã nắm vững 100% công thức trong bộ thẻ này. Bạn có thể bật "Đảo mặt thẻ" để thử thách bản thân thêm nhé!';
+      } else if (pct >= 80) {
+        ringColor = '#10b981';
+        badgeText = 'Rất tốt';
+        badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        headline = 'Bạn nhớ rất chắc rồi!';
+        msg = 'Chỉ còn vài thẻ nữa thôi, ôn nhanh một lượt là thuộc trọn bộ.';
+      } else if (pct >= 50) {
+        ringColor = '#4f46e5';
+        badgeText = 'Đang tiến bộ tốt';
+        badgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        headline = 'Khởi đầu khá ổn!';
+        msg = 'Luyện lặp lại các thẻ chưa thuộc bên dưới sẽ giúp bạn nhớ lâu hơn rất nhiều.';
+      } else {
+        ringColor = '#f59e0b';
+      }
+
+      ring.setAttribute('stroke', ringColor);
+      ring.style.strokeDashoffset = circumference;
+      setTimeout(() => {
+        ring.style.strokeDashoffset = offset;
+      }, 60);
+
+      document.getElementById('result-percent').textContent = `${pct}%`;
+      document.getElementById('result-fraction').textContent = `${knownCount} / ${total} thẻ`;
+
+      const resultBadge = document.getElementById('result-badge');
+      resultBadge.textContent = badgeText;
+      resultBadge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}`;
+
+      document.getElementById('result-headline').textContent = headline;
+      document.getElementById('result-message').textContent = msg;
+
+      // Breakdown pills
+      const integralItems = state.history.filter((h) => h.card.category === 'integral');
+      const derivativeItems = state.history.filter((h) => h.card.category === 'derivative');
+      const breakdownEl = document.getElementById('result-breakdown');
+      breakdownEl.innerHTML = '';
+
+      if (integralItems.length > 0) {
+        const intKnown = integralItems.filter((h) => h.known).length;
+        const pill = document.createElement('span');
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold';
+        pill.textContent = `Nguyên hàm: ${intKnown}/${integralItems.length} đã thuộc`;
+        breakdownEl.appendChild(pill);
+      }
+
+      if (derivativeItems.length > 0) {
+        const derKnown = derivativeItems.filter((h) => h.known).length;
+        const pill = document.createElement('span');
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold';
+        pill.textContent = `Đạo hàm: ${derKnown}/${derivativeItems.length} đã thuộc`;
+        breakdownEl.appendChild(pill);
+      }
+
+      // Show or hide "Study Unknown Cards" button
+      const studyUnknownBtn = document.getElementById('btn-study-unknown');
+      if (unknownCount > 0) {
+        studyUnknownBtn.classList.remove('hidden');
+        studyUnknownBtn.classList.add('inline-flex');
+        document.getElementById('btn-study-unknown-text').textContent = `Ôn lại ${unknownCount} thẻ chưa thuộc`;
+      } else {
+        studyUnknownBtn.classList.add('hidden');
+        studyUnknownBtn.classList.remove('inline-flex');
+      }
+
+      updateReviewFilterUI('all');
+      renderReviewList();
+    }
+
+    function updateReviewFilterUI(filter) {
+      state.reviewFilter = filter;
+      const btns = {
+        all: document.getElementById('filter-review-all'),
+        unknown: document.getElementById('filter-review-unknown'),
+        known: document.getElementById('filter-review-known')
+      };
+
+      Object.entries(btns).forEach(([key, btn]) => {
+        if (key === filter) {
+          const activeColor =
+            key === 'unknown' ? 'text-amber-700' : key === 'known' ? 'text-emerald-700' : 'text-slate-900';
+          btn.className = `px-3 py-1.5 rounded-lg bg-white ${activeColor} shadow-xs transition-all`;
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+        }
+      });
+    }
+
+    function renderReviewList() {
+      const listEl = document.getElementById('review-list');
+      listEl.innerHTML = '';
+
+      const items = state.history.filter((h) => {
+        if (state.reviewFilter === 'unknown') return !h.known;
+        if (state.reviewFilter === 'known') return h.known;
+        return true;
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="col-span-full text-center py-8 text-sm text-slate-500 bg-slate-50 rounded-2xl border border-slate-100">
+            Không có thẻ nào trong mục lọc này.
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach((entry) => {
+        const c = entry.card;
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl border ${
+          entry.known
+            ? 'border-emerald-200/80 bg-emerald-50/25'
+            : 'border-amber-200/80 bg-amber-50/35'
+        }`;
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2 mb-2.5';
+        header.innerHTML = `
+          <span class="text-xs font-semibold text-slate-500">${c.source}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 ${
+            entry.known
+              ? 'bg-emerald-100 text-emerald-700'
+              : 'bg-amber-100 text-amber-800'
+          }">
+            ${entry.known ? '✓ Đã thuộc' : '↺ Chưa thuộc'}
+          </span>
+        `;
+
+        const formulaBox = document.createElement('div');
+        formulaBox.className = 'bg-white rounded-xl border border-slate-200/70 px-3.5 py-2.5 overflow-x-auto';
+        renderMath(formulaBox, c.fullFormulaLatex, false);
+
+        card.appendChild(header);
+        card.appendChild(formulaBox);
+        listEl.appendChild(card);
+      });
+    }
+
+    // ==================== FORMULA REFERENCE MODAL ====================
+
+    function renderFormulaModalBody() {
+      const body = document.getElementById('modal-formulas-body');
+      body.innerHTML = '';
+
+      const items = FLASHCARD_DECK.filter((c) => c.category === state.formulaTab);
+      items.forEach((item, index) => {
+        const box = document.createElement('div');
+        box.className = 'p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col gap-1.5';
+
+        const num = document.createElement('span');
+        num.className = `text-[11px] font-bold uppercase tracking-wide ${
+          state.formulaTab === 'integral' ? 'text-blue-600' : 'text-emerald-600'
+        }`;
+        num.textContent = `Công thức ${index + 1}`;
+
+        const mathDiv = document.createElement('div');
+        mathDiv.className = 'overflow-x-auto py-1 text-slate-900';
+        renderMath(mathDiv, item.fullFormulaLatex, false);
+
+        box.appendChild(num);
+        box.appendChild(mathDiv);
+        body.appendChild(box);
+      });
+    }
+
+    function openFormulaModal() {
+      const modal = document.getElementById('modal-formulas');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderFormulaModalBody();
+    }
+
+    function closeFormulaModal() {
+      const modal = document.getElementById('modal-formulas');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== MODE SELECTOR UI ====================
+
+    function selectMode(mode) {
+      state.selectedMode = mode;
+      document.querySelectorAll('.mode-card').forEach((card) => {
+        const cardMode = card.dataset.mode;
+        const check = card.querySelector('.mode-check');
+        if (cardMode === mode) {
+          card.classList.remove('border-slate-200', 'bg-white');
+          if (mode === 'derivative') {
+            card.classList.add('border-emerald-600', 'bg-emerald-50/40');
+            check.className = 'mode-check w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs';
+          } else if (mode === 'integral') {
+            card.classList.add('border-blue-600', 'bg-blue-50/40');
+            check.className = 'mode-check w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs';
+          } else {
+            card.classList.add('border-indigo-600', 'bg-indigo-50/40');
+            check.className = 'mode-check w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs';
+          }
+        } else {
+          card.classList.remove(
+            'border-indigo-600', 'bg-indigo-50/40',
+            'border-blue-600', 'bg-blue-50/40',
+            'border-emerald-600', 'bg-emerald-50/40'
+          );
+          card.classList.add('border-slate-200', 'bg-white');
+          check.className = 'mode-check w-5 h-5 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs';
+        }
+      });
+    }
+
+    // ==================== EVENT LISTENERS & TOUCH SWIPES ====================
+
+    function initApp() {
+      // Deck mode cards
+      document.querySelectorAll('.mode-card').forEach((card) => {
+        card.addEventListener('click', () => selectMode(card.dataset.mode));
+      });
+
+      // Start screen checkboxes
+      document.getElementById('chk-shuffle').addEventListener('change', (e) => {
+        state.shuffleCards = e.target.checked;
+      });
+
+      document.getElementById('chk-reverse').addEventListener('change', (e) => {
+        state.reverseSides = e.target.checked;
+      });
+
+      // Start Study button
+      document.getElementById('btn-start-study').addEventListener('click', startStudyByMode);
+
+      // Flashcard flip by click or Enter/Space when focused
+      const cardInner = document.getElementById('flashcard-inner');
+      cardInner.addEventListener('click', flipCard);
+      document.getElementById('btn-flip-card').addEventListener('click', flipCard);
+
+      // Assessment & navigation buttons
+      document.getElementById('btn-mark-unknown').addEventListener('click', () => markCard(false));
+      document.getElementById('btn-mark-known').addEventListener('click', () => markCard(true));
+      document.getElementById('btn-prev-card').addEventListener('click', goToPrevCard);
+
+      // Live reverse toggle during study
+      document.getElementById('btn-toggle-reverse-live').addEventListener('click', () => {
+        state.reverseSides = !state.reverseSides;
+        document.getElementById('chk-reverse').checked = state.reverseSides;
+        updateReverseButtonUI();
+        renderCurrentCard(true);
+      });
+
+      // Touch swipe support on flashcard (Swipe left = Chưa thuộc, Swipe right = Đã thuộc)
+      const scene = document.getElementById('flashcard-scene');
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      scene.addEventListener('touchstart', (e) => {
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          touchStartX = e.changedTouches[0].clientX;
+          touchStartY = e.changedTouches[0].clientY;
+        }
+      }, { passive: true });
+
+      scene.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+
+        // Trigger swipe only if horizontal drag is clear and dominant over vertical scroll
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) {
+            markCard(false); // Swipe Left -> Chưa thuộc
+          } else {
+            markCard(true);  // Swipe Right -> Đã thuộc
+          }
+        }
+      }, { passive: true });
+
+      // Navigation back to home
+      document.getElementById('btn-home-logo').addEventListener('click', () => showView('view-start'));
+      document.getElementById('btn-quit-study').addEventListener('click', () => showView('view-start'));
+      document.getElementById('btn-back-home').addEventListener('click', () => showView('view-start'));
+
+      // Result screen actions
+      document.getElementById('btn-study-again').addEventListener('click', () => {
+        const currentDeck = state.history.map((h) => h.card);
+        startSession(currentDeck.length > 0 ? currentDeck : FLASHCARD_DECK);
+      });
+
+      document.getElementById('btn-study-unknown').addEventListener('click', () => {
+        const unknownCards = state.history.filter((h) => !h.known).map((h) => h.card);
+        if (unknownCards.length > 0) {
+          startSession(unknownCards);
+        }
+      });
+
+      // Review filters
+      document.getElementById('filter-review-all').addEventListener('click', () => {
+        updateReviewFilterUI('all');
+        renderReviewList();
+      });
+      document.getElementById('filter-review-unknown').addEventListener('click', () => {
+        updateReviewFilterUI('unknown');
+        renderReviewList();
+      });
+      document.getElementById('filter-review-known').addEventListener('click', () => {
+        updateReviewFilterUI('known');
+        renderReviewList();
+      });
+
+      // Sound toggle
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+      });
+
+      // Formula modal controls
+      document.getElementById('btn-open-formulas').addEventListener('click', openFormulaModal);
+      document.getElementById('btn-close-formulas').addEventListener('click', closeFormulaModal);
+      document.getElementById('modal-formulas').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-formulas') closeFormulaModal();
+      });
+
+      document.getElementById('tab-formula-integral').addEventListener('click', () => {
+        state.formulaTab = 'integral';
+        document.getElementById('tab-formula-integral').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white transition-colors';
+        document.getElementById('tab-formula-derivative').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors';
+        renderFormulaModalBody();
+      });
+
+      document.getElementById('tab-formula-derivative').addEventListener('click', () => {
+        state.formulaTab = 'derivative';
+        document.getElementById('tab-formula-derivative').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white transition-colors';
+        document.getElementById('tab-formula-integral').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors';
+        renderFormulaModalBody();
+      });
+
+      // Keyboard shortcuts for rapid flashcard review
+      document.addEventListener('keydown', (e) => {
+        const modalOpen = !document.getElementById('modal-formulas').classList.contains('hidden');
+        if (modalOpen) {
+          if (e.key === 'Escape') closeFormulaModal();
+          return;
+        }
+
+        const studyVisible = !document.getElementById('view-study').classList.contains('hidden');
+        if (!studyVisible) return;
+
+        if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          flipCard();
+        } else if (e.key === '1' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          markCard(false);
+        } else if (e.key === '2' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          markCard(true);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          goToPrevCard();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
